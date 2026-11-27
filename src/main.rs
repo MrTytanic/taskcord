@@ -1,5 +1,7 @@
 use serenity::Client;
+use serenity::all::ButtonStyle;
 use serenity::all::Context;
+use serenity::all::CreateButton;
 use serenity::all::CreateEmbed;
 use serenity::all::CreateEmbedAuthor;
 use serenity::all::CreateMessage;
@@ -43,7 +45,25 @@ impl EventHandler for Handler {
             .description(&msg.content)
             .timestamp(msg.timestamp)
             .color(0x1E293B);
-        let message = CreateMessage::new().embed(embed);
+        // Button Styling
+        let complete_button = CreateButton::new("task_complete")
+            .label("✓ Complete")
+            .style(ButtonStyle::Success);
+
+        let repost_button = CreateButton::new("task_repost")
+            .label("↻ Repost")
+            .style(ButtonStyle::Secondary);
+
+        let delete_button = CreateButton::new("task_delete")
+            .label("× Delete")
+            .style(ButtonStyle::Danger);
+
+        // Message Builder
+        let message = CreateMessage::new()
+            .embed(embed)
+            .button(complete_button)
+            .button(repost_button)
+            .button(delete_button);
 
         println!("{}", msg.content);
         if let Err(error) = msg.channel_id.send_message(&ctx.http, message).await {
