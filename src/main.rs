@@ -1,5 +1,8 @@
 use serenity::Client;
 use serenity::all::Context;
+use serenity::all::CreateEmbed;
+use serenity::all::CreateEmbedAuthor;
+use serenity::all::CreateMessage;
 use serenity::all::EventHandler;
 use serenity::all::GatewayIntents;
 use serenity::all::Message;
@@ -33,9 +36,22 @@ impl EventHandler for Handler {
             return;
         }
 
+        let author = CreateEmbedAuthor::new(&msg.author.name).icon_url(msg.author.face());
+        let embed = CreateEmbed::new()
+            .title("New Task")
+            .author(author)
+            .description(&msg.content)
+            .timestamp(msg.timestamp)
+            .color(0x1E293B);
+        let message = CreateMessage::new().embed(embed);
+
         println!("{}", msg.content);
-        if let Err(error) = msg.channel_id.say(&ctx.http, &msg.content).await {
+        if let Err(error) = msg.channel_id.send_message(&ctx.http, message).await {
             println!("Failed to send message: {}", error);
+        } else {
+            if let Err(error) = msg.delete(&ctx.http).await {
+                println!("Failed to delete original message: {}", error);
+            }
         }
     }
 }
