@@ -34,5 +34,8 @@ impl EventHandler for Handler {
         }
 
         println!("{}", msg.content);
+        if let Err(error) = msg.channel_id.say(&ctx.http, &msg.content).await {
+            println!("Failed to send message: {}", error);
+        }
     }
 }
