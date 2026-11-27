@@ -10,6 +10,7 @@ struct Handler;
 #[tokio::main]
 
 async fn main() {
+    dotenvy::dotenv().ok();
     let token = env::var("DISCORD_TOKEN").expect("env variable `DISCORD_TOKEN");
     let intents = GatewayIntents::GUILDS;
     let mut client = Client::builder(token, intents)
