@@ -17,10 +17,10 @@ use std::env;
 struct Handler;
 
 #[tokio::main]
-
 async fn main() {
     dotenvy::dotenv().ok();
-    let token = env::var("DISCORD_TOKEN").expect("env variable `DISCORD_TOKEN");
+    let token = env::var("DISCORD_TOKEN").expect("Missing environment variable DISCORD_TOKEN");
+
     let intents =
         GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES | GatewayIntents::MESSAGE_CONTENT;
     let mut client = Client::builder(token, intents)
@@ -36,7 +36,7 @@ impl EventHandler for Handler {
         println!("{} Connected to Discord", ready.user.name);
     }
 
-    async fn message(&self, _ctx: Context, msg: Message) {
+    async fn message(&self, ctx: Context, msg: Message) {
         if msg.author.bot || msg.channel_id.get() != 1575944052594053382 {
             return;
         }
@@ -48,41 +48,29 @@ impl EventHandler for Handler {
             .description(&msg.content)
             .timestamp(msg.timestamp)
             .color(0x1E293B);
-        // Button Styling
-        let complete_button = CreateButton::new("task_complete")
-            .label("✓ Complete")
-            .style(ButtonStyle::Success);
 
-        let repost_button = CreateButton::new("task_repost")
-            .label("↻ Repost")
-            .style(ButtonStyle::Secondary);
-
-        let delete_button = CreateButton::new("task_delete")
-            .label("× Delete")
-            .style(ButtonStyle::Danger);
-
-        // Message Builder
         let message = CreateMessage::new()
             .embed(embed)
-            .button(complete_button)
-            .button(repost_button)
-            .button(delete_button);
+            .button(create_complete_button())
+            .button(create_repost_button())
+            .button(create_delete_button());
 
         println!("{}", msg.content);
-        if let Err(error) = msg.channel_id.send_message(&_ctx.http, message).await {
+
+        if let Err(error) = msg.channel_id.send_message(&ctx.http, message).await {
             println!("Failed to send message: {}", error);
         } else {
-            if let Err(error) = msg.delete(&_ctx.http).await {
+            if let Err(error) = msg.delete(&ctx.http).await {
                 println!("Failed to delete original message: {}", error);
             }
         }
     }
 
-    async fn interaction_create(&self, _ctx: Context, interaction: Interaction) {
+    async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
         if let Interaction::Component(mut component) = interaction {
-            // Acknowdlge
+            // Acknowledge interaction
             if let Err(error) = component
-                .create_response(&_ctx.http, CreateInteractionResponse::Acknowledge)
+                .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
                 .await
             {
                 println!("Failed to acknowledge task message: {}", error);
@@ -102,20 +90,13 @@ impl EventHandler for Handler {
                                 .description(completed_description)
                                 .title("Completed Task");
 
-                            let reopen_button = CreateButton::new("task_reopen")
-                                .label("↶ Reopen")
-                                .style(ButtonStyle::Secondary);
-                            let delete_button = CreateButton::new("task_delete")
-                                .label("× Delete")
-                                .style(ButtonStyle::Danger);
-
                             let edited_message = EditMessage::new()
                                 .embed(completed_embed)
-                                .button(reopen_button)
-                                .button(delete_button);
+                                .button(create_reopen_button())
+                                .button(create_delete_button());
 
                             if let Err(error) =
-                                component.message.edit(&_ctx.http, edited_message).await
+                                component.message.edit(&ctx.http, edited_message).await
                             {
                                 println!("Failed to mark task as completed: {}", error);
                                 return;
@@ -139,26 +120,14 @@ impl EventHandler for Handler {
                                     .description(original_description)
                                     .title("New Task");
 
-                                let complete_button = CreateButton::new("task_complete")
-                                    .label("✓ Complete")
-                                    .style(ButtonStyle::Success);
-
-                                let repost_button = CreateButton::new("task_repost")
-                                    .label("↻ Repost")
-                                    .style(ButtonStyle::Secondary);
-
-                                let delete_button = CreateButton::new("task_delete")
-                                    .label("× Delete")
-                                    .style(ButtonStyle::Danger);
-
                                 let edited_message = EditMessage::new()
                                     .embed(reopened_embed)
-                                    .button(complete_button)
-                                    .button(repost_button)
-                                    .button(delete_button);
+                                    .button(create_complete_button())
+                                    .button(create_repost_button())
+                                    .button(create_delete_button());
 
                                 if let Err(error) =
-                                    component.message.edit(&_ctx.http, edited_message).await
+                                    component.message.edit(&ctx.http, edited_message).await
                                 {
                                     println!("Failed to reopen task: {}", error);
                                     return;
@@ -173,4 +142,29 @@ impl EventHandler for Handler {
             }
         }
     }
+}
+
+// Button Creation
+fn create_complete_button() -> CreateButton {
+    CreateButton::new("task_complete")
+        .label("✓ Complete")
+        .style(ButtonStyle::Success)
+}
+
+fn create_repost_button() -> CreateButton {
+    CreateButton::new("task_repost")
+        .label("↻ Repost")
+        .style(ButtonStyle::Secondary)
+}
+
+fn create_reopen_button() -> CreateButton {
+    CreateButton::new("task_reopen")
+        .label("↶ Reopen")
+        .style(ButtonStyle::Secondary)
+}
+
+fn create_delete_button() -> CreateButton {
+    CreateButton::new("task_delete")
+        .label("× Delete")
+        .style(ButtonStyle::Danger)
 }
