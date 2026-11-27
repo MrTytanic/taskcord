@@ -1,19 +1,14 @@
 use serenity::Client;
-use serenity::all::ButtonStyle;
-use serenity::all::Context;
-use serenity::all::CreateButton;
-use serenity::all::CreateEmbed;
-use serenity::all::CreateEmbedAuthor;
-use serenity::all::CreateInteractionResponse;
-use serenity::all::CreateMessage;
-use serenity::all::EditMessage;
-use serenity::all::EventHandler;
-use serenity::all::GatewayIntents;
-use serenity::all::Interaction;
-use serenity::all::Message;
-use serenity::all::Ready;
-use serenity::all::async_trait;
+use serenity::all::{
+    Context, CreateEmbed, CreateEmbedAuthor, CreateInteractionResponse, CreateMessage, EditMessage,
+    EventHandler, GatewayIntents, Interaction, Message, Ready, async_trait,
+};
 use std::env;
+
+mod buttons;
+use buttons::{
+    create_complete_button, create_delete_button, create_reopen_button, create_repost_button,
+};
 struct Handler;
 
 #[tokio::main]
@@ -142,29 +137,4 @@ impl EventHandler for Handler {
             }
         }
     }
-}
-
-// Button Creation
-fn create_complete_button() -> CreateButton {
-    CreateButton::new("task_complete")
-        .label("✓ Complete")
-        .style(ButtonStyle::Success)
-}
-
-fn create_repost_button() -> CreateButton {
-    CreateButton::new("task_repost")
-        .label("↻ Repost")
-        .style(ButtonStyle::Secondary)
-}
-
-fn create_reopen_button() -> CreateButton {
-    CreateButton::new("task_reopen")
-        .label("↶ Reopen")
-        .style(ButtonStyle::Secondary)
-}
-
-fn create_delete_button() -> CreateButton {
-    CreateButton::new("task_delete")
-        .label("× Delete")
-        .style(ButtonStyle::Danger)
 }
