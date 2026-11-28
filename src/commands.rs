@@ -5,6 +5,8 @@ use serenity::all::{
 use std::future::Future;
 use std::time::Duration;
 
+use crate::REGISTRATION_MARKER;
+
 const PROGRESS_DELAY: Duration = Duration::from_secs(3);
 const OPERATION_TIMEOUT: Duration = Duration::from_secs(30);
 const RESPONSE_LIFETIME: Duration = Duration::from_secs(10);
@@ -57,17 +59,14 @@ async fn register_channel_inner(ctx: &Context, command: &CommandInteraction) -> 
 
     let topic = channel.topic.as_deref().unwrap_or("");
 
-    if topic
-        .lines()
-        .any(|line| line.trim() == "[taskcord:enabled]")
-    {
+    if topic.lines().any(|line| line.trim() == REGISTRATION_MARKER) {
         return "This channel is already registered.".to_string();
     }
 
     let new_topic = if topic.is_empty() {
-        "[taskcord:enabled]".to_string()
+        REGISTRATION_MARKER.to_string()
     } else {
-        format!("{}\n[taskcord:enabled]", topic)
+        format!("{}\n{}", topic, REGISTRATION_MARKER)
     };
 
     if new_topic.encode_utf16().count() > 1024 {
@@ -123,16 +122,13 @@ async fn unregister_channel_inner(ctx: &Context, command: &CommandInteraction) -
 
     let topic = channel.topic.as_deref().unwrap_or("");
 
-    if !topic
-        .lines()
-        .any(|line| line.trim() == "[taskcord:enabled]")
-    {
+    if !topic.lines().any(|line| line.trim() == REGISTRATION_MARKER) {
         return "This channel is not registered.".to_string();
     }
 
     let new_topic = topic
         .lines()
-        .filter(|line| line.trim() != "[taskcord:enabled]")
+        .filter(|line| line.trim() != REGISTRATION_MARKER)
         .collect::<Vec<_>>()
         .join("\n");
 
