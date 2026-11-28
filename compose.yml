@@ -1,0 +1,21 @@
+services:
+  taskcord:
+    image: taskcord:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: taskcord
+    restart: unless-stopped
+    env_file:
+      - .env
+    user: "65532:65532"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
