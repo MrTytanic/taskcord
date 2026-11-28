@@ -1,7 +1,7 @@
 use serenity::Client;
 use serenity::all::{
-    Context, CreateInteractionResponse, EventHandler, GatewayIntents, Interaction, Message, Ready,
-    async_trait,
+    Channel, Command, Context, CreateInteractionResponse, EventHandler, GatewayIntents,
+    Interaction, Message, Ready, async_trait,
 };
 use std::env;
 
@@ -9,6 +9,9 @@ mod buttons;
 
 mod tasks;
 use tasks::{complete_task, create_task, delete_task, reopen_task, repost_task};
+
+mod commands;
+use commands::{register_channel, register_command, unregister_channel, unregister_command};
 
 struct Handler;
 
@@ -28,36 +31,60 @@ async fn main() {
 
 #[async_trait]
 impl EventHandler for Handler {
-    async fn ready(&self, _ctx: Context, ready: Ready) {
+    async fn ready(&self, ctx: Context, ready: Ready) {
         println!("{} Connected to Discord", ready.user.name);
+
+        if let Err(error) =
+            Command::set_global_commands(&ctx.http, vec![register_command(), unregister_command()])
+                .await
+        {
+            println!("Failed to register global commands: {}", error);
+        }
     }
 
     async fn message(&self, ctx: Context, msg: Message) {
-        if msg.author.bot || msg.channel_id.get() != 1575944052594053382 {
+        if msg.author.bot || msg.guild_id.is_none() {
             return;
         }
 
-        create_task(&ctx, &msg).await;
+        if let Ok(Channel::Guild(channel)) = msg.channel_id.to_channel(&ctx.http).await {
+            if let Some(topic) = &channel.topic {
+                if topic
+                    .lines()
+                    .any(|line| line.trim() == "[taskcord:enabled]")
+                {
+                    create_task(&ctx, &msg).await;
+                }
+            }
+        }
     }
 
     async fn interaction_create(&self, ctx: Context, interaction: Interaction) {
-        if let Interaction::Component(mut component) = interaction {
-            // Acknowledge interaction
-            if let Err(error) = component
-                .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
-                .await
-            {
-                println!("Failed to acknowledge task message: {}", error);
-                return;
-            }
+        match interaction {
+            Interaction::Component(mut component) => {
+                // Acknowledge interaction
+                if let Err(error) = component
+                    .create_response(&ctx.http, CreateInteractionResponse::Acknowledge)
+                    .await
+                {
+                    println!("Failed to acknowledge task message: {}", error);
+                    return;
+                }
 
-            match component.data.custom_id.as_str() {
-                "task_complete" => complete_task(&ctx, &mut component.message).await,
-                "task_reopen" => reopen_task(&ctx, &mut component.message).await,
-                "task_repost" => repost_task(&ctx, &component.message).await,
-                "task_delete" => delete_task(&ctx, &component.message).await,
-                _ => println!("Interaction Unknown"),
+                match component.data.custom_id.as_str() {
+                    "task_complete" => complete_task(&ctx, &mut component.message).await,
+                    "task_reopen" => reopen_task(&ctx, &mut component.message).await,
+                    "task_repost" => repost_task(&ctx, &component.message).await,
+                    "task_delete" => delete_task(&ctx, &component.message).await,
+                    _ => println!("Interaction Unknown"),
+                }
             }
+            Interaction::Command(command) => match command.data.name.as_str() {
+                "register" => register_channel(&ctx, &command).await,
+                "unregister" => unregister_channel(&ctx, &command).await,
+                _ => println!("Unknown command: {}", command.data.name),
+            },
+            _ => {}
         }
     }
 }
