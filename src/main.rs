@@ -19,20 +19,17 @@ pub const REGISTRATION_MARKER: &str = "[taskcord:enabled]";
 
 struct Handler;
 
-#[tokio::main]
+#[tokio::main(worker_threads = 2)]
 async fn main() {
     dotenvy::dotenv().ok();
-
     let token = env::var("DISCORD_TOKEN").expect("Missing environment variable DISCORD_TOKEN");
 
     let intents =
         GatewayIntents::GUILDS | GatewayIntents::GUILD_MESSAGES | GatewayIntents::MESSAGE_CONTENT;
-
     let mut client = Client::builder(token, intents)
         .event_handler(Handler)
         .await
         .expect("Failed to initialize Discord client.");
-
     client.start().await.expect("Failed to connect.");
 }
 
@@ -93,13 +90,11 @@ impl EventHandler for Handler {
                     _ => {}
                 }
             }
-
             Interaction::Command(command) => match command.data.name.as_str() {
                 "register" => register_channel(&ctx, &command).await,
                 "unregister" => unregister_channel(&ctx, &command).await,
                 _ => println!("Unknown command: {}", command.data.name),
             },
-
             _ => {}
         }
     }

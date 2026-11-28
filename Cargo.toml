@@ -5,5 +5,12 @@ edition = "2024"
 
 [dependencies]
 dotenvy = "0.15.7"
-serenity = "0.12"
+serenity = { version = "0.12", default-features = false, features = ["client", "gateway", "model", "rustls_backend"] }
 tokio = { version = "1.21.2", features = ["macros", "rt-multi-thread", "time"] }
+
+[profile.release]
+strip = true
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
