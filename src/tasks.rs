@@ -10,6 +10,7 @@ use serenity::all::{
 const TASK_TITLE: &str = "New Task";
 const COMPLETED_TASK_TITLE: &str = "Completed Task";
 const TASK_COLOR: u32 = 0x1E293B;
+const COMPLETED_TASK_COLOR: u32 = 0x34D399;
 const MAX_TASK_LENGTH: usize = 4092;
 
 pub async fn create_task(ctx: &Context, msg: &Message) {
@@ -69,7 +70,8 @@ pub async fn complete_task(ctx: &Context, message: &mut Message) {
 
     let completed_embed = CreateEmbed::from(embed.clone())
         .description(completed_description)
-        .title(COMPLETED_TASK_TITLE);
+        .title(COMPLETED_TASK_TITLE)
+        .color(COMPLETED_TASK_COLOR);
 
     let edited_message = EditMessage::new()
         .embed(completed_embed)
@@ -107,7 +109,8 @@ pub async fn reopen_task(ctx: &Context, message: &mut Message) {
 
     let reopened_embed = CreateEmbed::from(embed.clone())
         .description(original_description)
-        .title(TASK_TITLE);
+        .title(TASK_TITLE)
+        .color(TASK_COLOR);
 
     let edited_message = EditMessage::new()
         .embed(reopened_embed)
