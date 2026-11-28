@@ -131,7 +131,33 @@ impl EventHandler for Handler {
                         }
                     }
                 }
-                "task_repost" => println!("Task Reposted"),
+                "task_repost" => {
+                    if let Some(embed) = component.message.embeds.first() {
+                        if embed.title.as_deref() != Some("New Task") {
+                            return;
+                        }
+
+                        let reposted_embed = CreateEmbed::from(embed.clone());
+
+                        let reposted_message = CreateMessage::new()
+                            .embed(reposted_embed)
+                            .button(create_complete_button())
+                            .button(create_repost_button())
+                            .button(create_delete_button());
+
+                        if let Err(error) = component
+                            .channel_id
+                            .send_message(&ctx.http, reposted_message)
+                            .await
+                        {
+                            println!("Unable to repost task: {}", error);
+                        } else {
+                            if let Err(error) = component.message.delete(&ctx.http).await {
+                                println!("Failed to delete original task: {}", error);
+                            }
+                        }
+                    }
+                }
                 "task_delete" => {
                     if let Err(error) = component.message.delete(&ctx.http).await {
                         println!("Failed to delete task: {}", error);
