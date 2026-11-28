@@ -1,6 +1,7 @@
 target/
 .git/
 .github/
+assets/
 .env
 .env.*
 !.env.example
