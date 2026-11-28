@@ -132,7 +132,11 @@ impl EventHandler for Handler {
                     }
                 }
                 "task_repost" => println!("Task Reposted"),
-                "task_delete" => println!("Task Marked for Deletion"),
+                "task_delete" => {
+                    if let Err(error) = component.message.delete(&ctx.http).await {
+                        println!("Failed to delete task: {}", error);
+                    }
+                }
                 _ => println!("Interaction Unknown"),
             }
         }
